@@ -1,40 +1,24 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#101923">
-  <title>NEON VICE — Sun Coast</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <canvas id="game" aria-label="Игровой мир NEON VICE"></canvas>
-  <header class="hud">
-    <section class="brand panel"><div class="brand-mark">NV</div><div><strong>NEON VICE</strong><small>SUN COAST • OPEN CITY</small></div></section>
-    <section class="stats panel">
-      <div><small>БАЛАНС</small><strong id="cash">$250</strong></div>
-      <div><small>РЕПУТАЦИЯ</small><strong id="rep">Новичок</strong></div>
-      <div><small>РОЗЫСК</small><strong id="wanted">☆☆☆☆☆</strong></div>
-    </section>
-  </header>
-  <aside class="mission panel">
-    <small class="eyebrow">АКТИВНОЕ ЗАДАНИЕ</small>
-    <strong id="mission-title">Первый заказ</strong>
-    <p id="mission-text">Найди золотую отметку и доставь посылку.</p>
-    <div class="mission-progress"><span id="mission-progress"></span></div>
-  </aside>
-  <aside class="map-wrap panel"><canvas id="minimap" width="160" height="160"></canvas><small>КАРТА ГОРОДА</small></aside>
-  <div class="toast" id="toast" role="status"></div>
-  <div class="help panel" id="help"><b>УПРАВЛЕНИЕ</b><span>WASD / стрелки — движение</span><span>E — сесть / выйти</span><span>Shift — ускорение</span><span>Space — тормоз</span></div>
-  <div class="mobile-controls" id="mobile-controls">
-    <div class="dpad">
-      <button data-key="arrowup" class="up">▲</button>
-      <button data-key="arrowleft" class="left">◀</button>
-      <button data-key="arrowdown" class="down">▼</button>
-      <button data-key="arrowright" class="right">▶</button>
-    </div>
-    <div class="mobile-actions"><button data-key="e">Войти</button><button data-key="shift">Газ</button><button data-key=" ">Тормоз</button></div>
-  </div>
-  <script src="game.js"></script>
-</body>
-</html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10262d"><title>NEON VICE — Sun Coast</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="game" aria-label="Игровой мир NEON VICE"></canvas>
+<header class="hud">
+ <section class="brand panel"><div class="brand-mark">NV</div><div><strong>NEON VICE</strong><small>SUN COAST • OPEN WORLD</small></div></section>
+ <section class="stats panel">
+  <div><small>БАЛАНС</small><strong id="cash">$250</strong></div>
+  <div><small>РЕПУТАЦИЯ</small><strong id="rep">НОВИЧОК</strong></div>
+  <div><small>РОЗЫСК</small><strong id="wanted">☆☆☆☆☆</strong></div>
+  <div><small>СКОРОСТЬ</small><strong><span id="speed-value">000</span> <small style="display:inline">KM/H</small></strong></div>
+  <div><small>ВРЕМЯ</small><strong id="clock">17:24</strong></div>
+ </section>
+</header>
+<aside class="mission panel"><small class="eyebrow">АКТИВНОЕ ЗАДАНИЕ</small><strong id="mission-title">Курьерский контракт</strong><p id="mission-text">Забери посылку у золотой отметки.</p><div class="mission-progress"><span id="mission-progress"></span></div></aside>
+<aside class="map-wrap panel"><canvas id="minimap" width="160" height="160"></canvas><small>КАРТА SUN COAST</small></aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="help panel"><b>УПРАВЛЕНИЕ</b><span>WASD / стрелки — движение</span><span>E — сесть / выйти</span><span>Shift — ускорение</span><span>Space — тормоз</span></div>
+<div class="mobile-controls"><div class="dpad">
+<button data-key="arrowup" class="up">▲</button><button data-key="arrowleft" class="left">◀</button><button data-key="arrowdown" class="down">▼</button><button data-key="arrowright" class="right">▶</button></div>
+<div class="mobile-actions"><button data-key="e">Войти</button><button data-key="shift">Газ</button><button data-key=" ">Тормоз</button></div></div>
+<script src="game.js"></script></body></html>
