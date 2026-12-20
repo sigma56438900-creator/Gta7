@@ -1,22 +1,24 @@
 # NEON VICE — Sun Coast
 
-An original browser-based open-city driving prototype.
+An original, self-contained browser open-city driving game prototype.
 
-## Run
-Open `index.html` in a modern browser. No build step or external dependencies.
+## Play
+Open **index.html** in a modern browser. No build step, external libraries, or server required.
 
 ## Controls
-- WASD / arrow keys: move or steer
-- E: enter / exit a nearby car
+- WASD / arrow keys: walk or steer
+- E: enter / exit a nearby vehicle
 - Shift: boost
 - Space: brake
-- Touch controls are available on mobile
+- Mobile: on-screen touch controls
 
-## Prototype features
-- Top-down city map with roads and buildings
-- Walkable player and drivable traffic vehicles
-- Delivery missions, rewards, reputation and minimap
+## Features
+- Large coastal city, beach, oceanfront promenade, parks and palm trees
+- Procedurally arranged buildings and moving traffic
+- Walkable character and enterable cars
+- Two-stage courier missions with cash and reputation rewards
+- Day/night tint, speedometer, in-game clock and minimap
 - Non-combat patrol pursuit that can be escaped
-- Local progress saving in browser storage
+- Local browser save
 
-This is an original prototype, not GTA VI and not affiliated with Rockstar Games.
+NEON VICE is an original game prototype inspired by open-world city games. It is not GTA VI and is not affiliated with Rockstar Games.
