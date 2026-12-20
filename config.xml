@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<game title="NEON VICE" subtitle="SUN COAST" version="0.1.0">
+  <world width="2880" height="2880" tileSize="240" roadWidth="82"/>
+  <player startX="1440" startY="1440" startingCash="250"/>
+  <missions deliveryReward="350" reputationPerDelivery="1"/>
+  <controls keyboard="WASD,ArrowKeys" interact="E" boost="Shift" brake="Space"/>
+  <features city="true" traffic="true" vehicles="true" deliveryMissions="true" minimap="true" localSave="true"/>
+</game>
