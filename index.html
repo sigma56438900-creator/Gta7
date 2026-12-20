@@ -1,24 +1,9 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#10262d"><title>NEON VICE — Sun Coast</title>
-<link rel="stylesheet" href="style.css"></head><body>
-<canvas id="game" aria-label="Игровой мир NEON VICE"></canvas>
-<header class="hud">
- <section class="brand panel"><div class="brand-mark">NV</div><div><strong>NEON VICE</strong><small>SUN COAST • OPEN WORLD</small></div></section>
- <section class="stats panel">
-  <div><small>БАЛАНС</small><strong id="cash">$250</strong></div>
-  <div><small>РЕПУТАЦИЯ</small><strong id="rep">НОВИЧОК</strong></div>
-  <div><small>РОЗЫСК</small><strong id="wanted">☆☆☆☆☆</strong></div>
-  <div><small>СКОРОСТЬ</small><strong><span id="speed-value">000</span> <small style="display:inline">KM/H</small></strong></div>
-  <div><small>ВРЕМЯ</small><strong id="clock">17:24</strong></div>
- </section>
-</header>
-<aside class="mission panel"><small class="eyebrow">АКТИВНОЕ ЗАДАНИЕ</small><strong id="mission-title">Курьерский контракт</strong><p id="mission-text">Забери посылку у золотой отметки.</p><div class="mission-progress"><span id="mission-progress"></span></div></aside>
-<aside class="map-wrap panel"><canvas id="minimap" width="160" height="160"></canvas><small>КАРТА SUN COAST</small></aside>
-<div class="toast" id="toast" role="status"></div>
-<div class="help panel"><b>УПРАВЛЕНИЕ</b><span>WASD / стрелки — движение</span><span>E — сесть / выйти</span><span>Shift — ускорение</span><span>Space — тормоз</span></div>
-<div class="mobile-controls"><div class="dpad">
-<button data-key="arrowup" class="up">▲</button><button data-key="arrowleft" class="left">◀</button><button data-key="arrowdown" class="down">▼</button><button data-key="arrowright" class="right">▶</button></div>
-<div class="mobile-actions"><button data-key="e">Войти</button><button data-key="shift">Газ</button><button data-key=" ">Тормоз</button></div></div>
-<script src="game.js"></script></body></html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#071b27"><title>NEON VICE — Sun Coast 3D</title><link rel="stylesheet" href="style.css"></head>
+<body><div id="game"></div>
+<header class="hud"><div class="brand"><b>NV</b><span><strong>NEON VICE</strong><small>SUN COAST • 3D OPEN WORLD</small></span></div><div class="stats"><span>БАЛАНС<strong id="cash">$250</strong></span><span>ЗАДАНИЯ<strong id="rep">0 / 5</strong></span><span>РОЗЫСК<strong id="wanted">☆☆☆☆☆</strong></span><span>СКОРОСТЬ<strong id="speed">0 KM/H</strong></span></div></header>
+<section class="mission"><small>ТЕКУЩАЯ МИССИЯ</small><h2 id="mission-title">Первый заказ</h2><p id="mission-text">Найди золотой маркер у набережной.</p><div class="progress"><i id="progress"></i></div></section>
+<div class="map"><canvas id="minimap" width="160" height="160"></canvas><small>SUN COAST</small></div><div id="toast"></div>
+<div class="help"><b>УПРАВЛЕНИЕ</b><span>WASD / стрелки — движение</span><span>Мышь — осмотреться</span><span>E — сесть / выйти из авто</span><span>Shift — ускорение · Space — тормоз</span></div>
+<div class="mobile"><div class="pad"><button data-key="w">▲</button><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><div><button data-key="e">АВТО</button><button data-key="shift">ГАЗ</button></div></div>
+<script type="module" src="game.js"></script></body></html>
