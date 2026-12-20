@@ -1,65 +1,88 @@
 (()=>{
 'use strict';
-const cfg={world:2880,tile:240,road:82,saveKey:'neon-vice-save-v1'};
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const mini=document.getElementById('minimap'),mctx=mini.getContext('2d');
-let vw=innerWidth,vh=innerHeight,dpr=1;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);vw=innerWidth;vh=innerHeight;canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener('resize',resize);resize();
-const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const keys=Object.create(null);let toastTimer=0;
-function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100)}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='e'&&!e.repeat)toggleVehicle()});
+const C={tile:260,road:82,cols:12,rows:9,save:'neon-vice-v2'};
+C.w=C.tile*C.cols;C.h=C.tile*C.rows;
+const canvas=document.querySelector('#game'),g=canvas.getContext('2d');
+const map=document.querySelector('#minimap'),mg=map.getContext('2d');
+let W=innerWidth,H=innerHeight,D=1,now=0,last=0;
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;g.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),hyp=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const keys={};let toastTimer;
+function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='e'&&!e.repeat)interact()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-const player={x:cfg.world/2,y:cfg.world/2,vx:0,vy:0,angle:0,car:null};
-let cash=250,rep=0,wanted=0,heat=0,lastTime=0,elapsed=0;
-let mission={x:cfg.world/2+cfg.tile*2,y:cfg.world/2-cfg.tile*2,stage:0};
-const buildings=[],traffic=[],patrols=[];
-const colors=['#394b50','#3b444e','#344c4b','#4a4b51','#34434a','#4a5554'];
-for(let gx=0;gx<12;gx++)for(let gy=0;gy<12;gy++){const x=gx*cfg.tile+cfg.road/2+13,y=gy*cfg.tile+cfg.road/2+13;buildings.push({x,y,w:cfg.tile-cfg.road-26,h:cfg.tile-cfg.road-26,c:colors[(gx*7+gy*3)%colors.length],height:rand(22,70),seed:gx*19+gy*31})}
-const carColors=['#e65d63','#e8bd59','#4ca8a3','#d8e0df','#9b83d5','#e68e54'];
-for(let i=0;i<42;i++){const horizontal=Math.random()<.5;traffic.push({x:rand(0,cfg.world),y:rand(0,cfg.world),angle:horizontal?0:Math.PI/2,speed:rand(45,78),color:carColors[i%carColors.length],occupied:false,kind:i%6===0?'sport':'sedan'})}
-function save(){try{localStorage.setItem(cfg.saveKey,JSON.stringify({cash,rep,x:player.x,y:player.y}))}catch{}}
-function load(){try{const s=JSON.parse(localStorage.getItem(cfg.saveKey)||'null');if(s){cash=Math.max(0,s.cash||250);rep=s.rep||0;player.x=clamp(s.x||player.x,30,cfg.world-30);player.y=clamp(s.y||player.y,30,cfg.world-30)}}catch{}}
-load();
-function toggleVehicle(){if(player.car){const c=player.car;player.x=c.x+Math.cos(c.angle+Math.PI/2)*30;player.y=c.y+Math.sin(c.angle+Math.PI/2)*30;c.occupied=false;player.car=null;toast('Вы вышли из автомобиля');return}
-let nearest=null,best=58;for(const c of traffic){const d=dist(player,c);if(d<best&&!c.occupied){nearest=c;best=d}}if(nearest){player.car=nearest;nearest.occupied=true;toast('Вы за рулём. Осторожно на поворотах!')}else toast('Подойдите ближе к автомобилю')}
-function nextMission(){mission={x:clamp(player.x+rand(-2.8,2.8)*cfg.tile,110,cfg.world-110),y:clamp(player.y+rand(-2.8,2.8)*cfg.tile,110,cfg.world-110),stage:0};document.getElementById('mission-title').textContent='Новая доставка';document.getElementById('mission-text').textContent='Доберись до золотого маркера.';document.getElementById('mission-progress').style.width='0%'}
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
+const player={x:C.w*.49,y:C.h*.55,vx:0,vy:0,angle:-Math.PI/2,car:null};
+let cash=250,rep=0,heat=0,wanted=0,clock=17.4,weather='ЯСНО',missionStage=0,mission={x:C.w*.5+600,y:C.h*.42},target={x:C.w*.5-400,y:C.h*.25};
+let cam={x:player.x,y:player.y},cars=[],buildings=[],parks=[],palms=[],umbrellas=[],patrols=[],particles=[];
+const palette=['#d9c6a5','#c6d0ca','#b9c3c6','#d6b7a3','#b7c8bb','#d8d1bc','#9eafb5','#d2c2a8'];
+// Procedural city blocks, green courtyards and waterfront.
+for(let x=0;x<C.cols;x++)for(let y=0;y<C.rows;y++){
+ const bx=x*C.tile+C.road/2+12,by=y*C.tile+C.road/2+12,bw=C.tile-C.road-24,bh=C.tile-C.road-24;
+ if(y>=7){parks.push({x:bx,y:by,w:bw,h:bh});continue}
+ if((x===2&&y===2)||(x===7&&y===4)||(x===9&&y===1)){parks.push({x:bx,y:by,w:bw,h:bh});continue}
+ const count=(x+y)%4===0?2:1;
+ for(let n=0;n<count;n++){let inset=n===0?0:bw*.51;let w=count===1?bw:bw*.44;let h=count===1?bh:bh*.92;
+ buildings.push({x:bx+inset,y:by+(n?bh*.04:0),w,h,color:palette[(x*3+y*7+n)%palette.length],height:26+((x*13+y*9+n*17)%90),seed:x*31+y*11+n})}
+}
+for(const p of parks){for(let i=0;i<9;i++)palms.push({x:rnd(p.x+15,p.x+p.w-15),y:rnd(p.y+15,p.y+p.h-15),scale:rnd(.75,1.25)})}
+for(let i=0;i<34;i++)palms.push({x:rnd(40,C.w-40),y:rnd(C.h-530,C.h-360),scale:rnd(.9,1.3)});
+for(let i=0;i<22;i++)umbrellas.push({x:rnd(30,C.w-30),y:rnd(C.h-330,C.h-90),c:['#ef7f72','#e9d47a','#6eb5bd','#f2eee0'][i%4]});
+const carPaint=['#e9e3d5','#d94f52','#edb94e','#293f53','#6f9c9b','#9b83b9','#d5d9d5','#202a32','#d17b50'];
+function addCar(x,y,a,speed,color,kind='sedan',police=false){cars.push({x,y,a,speed,color,kind,police,occupied:false,steer:0})}
+for(let i=0;i<65;i++){let horizontal=Math.random()<.5;let lane=(Math.floor(rnd(0,C.rows))+0.5)*C.tile+(horizontal?(Math.random()<.5?-18:18):0);let col=(Math.floor(rnd(0,C.cols))+0.5)*C.tile+(horizontal?0:(Math.random()<.5?-18:18));addCar(horizontal?rnd(0,C.w):col,horizontal?lane:rnd(0,C.h-560),horizontal? (Math.random()<.5?0:Math.PI): (Math.random()<.5?Math.PI/2:-Math.PI/2),rnd(58,100),carPaint[i%carPaint.length],i%7===0?'sport':'sedan')}
+function save(){try{localStorage.setItem(C.save,JSON.stringify({cash,rep,x:player.x,y:player.y}))}catch{}}
+try{const s=JSON.parse(localStorage.getItem(C.save)||'null');if(s){cash=Math.max(0,s.cash||250);rep=s.rep||0;player.x=clamp(s.x||player.x,30,C.w-30);player.y=clamp(s.y||player.y,30,C.h-30)}}catch{}
+function interact(){if(player.car){let c=player.car;player.x=c.x+Math.cos(c.a+Math.PI/2)*34;player.y=c.y+Math.sin(c.a+Math.PI/2)*34;c.occupied=false;player.car=null;toast('Вы вышли из машины');return}
+ let near=null,bd=64;for(const c of cars){let d=hyp(player,c);if(d<bd&&!c.occupied&&!c.police){near=c;bd=d}}if(near){player.car=near;near.occupied=true;toast('Автомобиль открыт. Поехали!')}else toast('Подойдите к автомобилю ближе')}
+function newMission(){missionStage=0;mission={x:clamp(player.x+rnd(-1100,1100),120,C.w-120),y:clamp(player.y+rnd(-900,700),120,C.h-650)};target={x:clamp(mission.x+rnd(-950,950),120,C.w-120),y:clamp(mission.y+rnd(-850,850),120,C.h-650)};document.querySelector('#mission-title').textContent='Курьерский контракт';document.querySelector('#mission-text').textContent='Забери посылку у золотой отметки.';document.querySelector('#mission-progress').style.width='0%'}
 function update(dt){
- elapsed+=dt;const up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright,boost=keys.shift,brake=keys[' '];
- if(player.car){const c=player.car;const accel=(up?1:0)-(down?0.68:0);c.speed=(c.speed||0)+accel*(boost?270:180)*dt;c.speed=clamp(c.speed,-145,boost?340:245);if(brake)c.speed*=Math.pow(.08,dt);const steer=(right?1:0)-(left?1:0);c.angle+=steer*2.15*dt*Math.sign(c.speed||1)*Math.min(1,Math.abs(c.speed)/70);c.x+=Math.cos(c.angle)*c.speed*dt;c.y+=Math.sin(c.angle)*c.speed*dt;c.x=clamp(c.x,20,cfg.world-20);c.y=clamp(c.y,20,cfg.world-20);player.x=c.x;player.y=c.y;
- }else{let ax=(right?1:0)-(left?1:0),ay=(down?1:0)-(up?1:0);if(ax||ay){const n=Math.hypot(ax,ay);ax/=n;ay/=n;player.vx+=ax*(boost?250:175)*dt;player.vy+=ay*(boost?250:175)*dt;player.angle=Math.atan2(ay,ax)}player.vx*=Math.pow(.035,dt);player.vy*=Math.pow(.035,dt);const max=boost?235:155;const speed=Math.hypot(player.vx,player.vy);if(speed>max){player.vx*=max/speed;player.vy*=max/speed}player.x=clamp(player.x+player.vx*dt,12,cfg.world-12);player.y=clamp(player.y+player.vy*dt,12,cfg.world-12)}
- for(const c of traffic){if(c===player.car)continue;if(!c.occupied){c.x+=Math.cos(c.angle)*c.speed*dt;c.y+=Math.sin(c.angle)*c.speed*dt;if(c.x<0)c.x=cfg.world;if(c.x>cfg.world)c.x=0;if(c.y<0)c.y=cfg.world;if(c.y>cfg.world)c.y=0}}
- // Delivery marker and rewards.
- if(dist(player,mission)<44){cash+=350;rep+=1;mission.stage=1;toast('Доставка выполнена: +$350');document.getElementById('mission-title').textContent='Заказ выполнен';document.getElementById('mission-text').textContent='Отличная работа. Следующий заказ уже готовится…';document.getElementById('mission-progress').style.width='100%';save();setTimeout(nextMission,1500);mission.x=-9999}
- // Gentle non-combat pursuit: patrols follow briefly, then lose the player.
- if(player.car&&Math.abs(player.car.speed)>280)heat=Math.min(100,heat+dt*4);else heat=Math.max(0,heat-dt*1.6);
- wanted=heat>75?2:heat>35?1:0;
- if(wanted){if(!patrols.length)for(let i=0;i<2;i++)patrols.push({x:clamp(player.x+rand(-380,380),30,cfg.world-30),y:clamp(player.y+rand(-380,380),30,cfg.world-30),angle:0});for(const p of patrols){const a=Math.atan2(player.y-p.y,player.x-p.x);p.angle=a;p.x+=Math.cos(a)*95*dt;p.y+=Math.sin(a)*95*dt;if(dist(p,player)<115){heat=Math.max(0,heat-20);toast('Патруль остановил погоню — спокойно продолжай путь');p.x=clamp(player.x+rand(-600,600),30,cfg.world-30);p.y=clamp(player.y+rand(-600,600),30,cfg.world-30)}}}else patrols.length=0;
- document.getElementById('cash').textContent='$'+cash.toLocaleString('en-US');document.getElementById('rep').textContent=rep<3?'Новичок':rep<8?'Городской профи':'Легенда города';document.getElementById('wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted);
+ now+=dt;clock=(clock+dt*.035)%24;
+ const up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,L=keys.a||keys.arrowleft,R=keys.d||keys.arrowright,boost=keys.shift,brake=keys[' '];
+ if(player.car){let c=player.car,acc=(up?1:0)-(down?.72:0);c.speed=clamp(c.speed+acc*(boost?270:190)*dt,-130,boost?360:260);if(brake)c.speed*=Math.pow(.06,dt);let steer=(R?1:0)-(L?1:0);c.a+=steer*2.35*dt*Math.sign(c.speed||1)*Math.min(1,Math.abs(c.speed)/65);c.x=clamp(c.x+Math.cos(c.a)*c.speed*dt,18,C.w-18);c.y=clamp(c.y+Math.sin(c.a)*c.speed*dt,18,C.h-18);player.x=c.x;player.y=c.y;player.angle=c.a;
+ }else{let ax=(R?1:0)-(L?1:0),ay=(down?1:0)-(up?1:0);if(ax||ay){let n=Math.hypot(ax,ay);ax/=n;ay/=n;player.vx+=ax*(boost?270:190)*dt;player.vy+=ay*(boost?270:190)*dt;player.angle=Math.atan2(ay,ax)}player.vx*=Math.pow(.025,dt);player.vy*=Math.pow(.025,dt);let m=Math.hypot(player.vx,player.vy),max=boost?235:165;if(m>max){player.vx*=max/m;player.vy*=max/m}player.x=clamp(player.x+player.vx*dt,12,C.w-12);player.y=clamp(player.y+player.vy*dt,12,C.h-12)}
+ for(const c of cars){if(c===player.car||c.occupied)continue;c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;if(c.x<-30)c.x=C.w+30;if(c.x>C.w+30)c.x=-30;if(c.y<-30)c.y=C.h-580;if(c.y>C.h-550)c.y=0}
+ const speed=player.car?Math.abs(player.car.speed):Math.hypot(player.vx,player.vy);
+ if(player.car&&speed>300)heat=Math.min(100,heat+dt*5);else heat=Math.max(0,heat-dt*2.3);wanted=heat>70?2:heat>30?1:0;
+ if(wanted){if(!patrols.length)for(let i=0;i<2;i++)patrols.push({x:clamp(player.x+rnd(-500,500),20,C.w-20),y:clamp(player.y+rnd(-500,500),20,C.h-20),a:0});for(const p of patrols){p.a=Math.atan2(player.y-p.y,player.x-p.x);p.x+=Math.cos(p.a)*125*dt;p.y+=Math.sin(p.a)*125*dt;if(hyp(p,player)<90){heat=Math.max(0,heat-25);p.x=clamp(player.x+rnd(-750,750),30,C.w-30);p.y=clamp(player.y+rnd(-750,750),30,C.h-30);toast('Патруль потерял вас!')}}}else patrols.length=0;
+ if(missionStage===0&&hyp(player,mission)<52){missionStage=1;toast('Посылка получена. Доставь её в точку назначения!');document.querySelector('#mission-title').textContent='Доставка';document.querySelector('#mission-text').textContent='Теперь доберись до синей отметки.';document.querySelector('#mission-progress').style.width='50%'}
+ if(missionStage===1&&hyp(player,target)<55){missionStage=2;cash+=750;rep++;toast('Контракт выполнен: +$750');document.querySelector('#mission-title').textContent='Контракт выполнен';document.querySelector('#mission-text').textContent='Отличная поездка. Новый заказ скоро появится.';document.querySelector('#mission-progress').style.width='100%';save();setTimeout(newMission,1700)}
+ cam.x+=(player.x-cam.x)*Math.min(1,dt*5);cam.y+=(player.y-cam.y)*Math.min(1,dt*5);
+ document.querySelector('#cash').textContent='$'+cash.toLocaleString('en-US');document.querySelector('#rep').textContent=rep<3?'НОВИЧОК':rep<8?'ГОРОДСКОЙ ПРОФИ':'ЛЕГЕНДА';document.querySelector('#wanted').textContent='★'.repeat(wanted)+'☆'.repeat(5-wanted);
+ const mph=Math.round(speed*0.62);document.querySelector('#speed-value').textContent=String(mph).padStart(3,'0');document.querySelector('#clock').textContent=String(Math.floor(clock)).padStart(2,'0')+':'+String(Math.floor((clock%1)*60)).padStart(2,'0');
 }
-function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
-function drawWorld(){
- const camX=player.x-vw/2,camY=player.y-vh/2;
- ctx.fillStyle='#244b40';ctx.fillRect(0,0,vw,vh);ctx.save();ctx.translate(-camX,-camY);
- ctx.fillStyle='#294c40';ctx.fillRect(0,0,cfg.world,cfg.world);
- for(let i=0;i<=12;i++){const p=i*cfg.tile;ctx.fillStyle='#303940';ctx.fillRect(p-cfg.road/2,0,cfg.road,cfg.world);ctx.fillRect(0,p-cfg.road/2,cfg.world,cfg.road);ctx.strokeStyle='#c9b96a';ctx.lineWidth=2;ctx.setLineDash([19,19]);ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,cfg.world);ctx.moveTo(0,p);ctx.lineTo(cfg.world,p);ctx.stroke();ctx.setLineDash([])}
- // sidewalks, parks, buildings
- for(const b of buildings){ctx.fillStyle='#182a2b';ctx.fillRect(b.x+7,b.y+11,b.w,b.h);ctx.fillStyle='#8c9a8b';ctx.fillRect(b.x-5,b.y-5,b.w+10,b.h+10);ctx.fillStyle=b.c;ctx.fillRect(b.x,b.y-b.height*.15,b.w,b.h);ctx.fillStyle='#617b78';for(let x=b.x+15;x<b.x+b.w-8;x+=27)for(let y=b.y+14;y<b.y+b.h-8;y+=27){ctx.globalAlpha=.5;ctx.fillStyle='#a5d6c7';ctx.fillRect(x,y,10,7)}ctx.globalAlpha=1;ctx.fillStyle='#d5b875';ctx.fillRect(b.x+b.w/2-9,b.y+b.h-18,18,18)}
- // Decorative trees in the verge.
- for(let x=cfg.road/2+5;x<cfg.world;x+=cfg.tile)for(let y=cfg.road+8;y<cfg.world;y+=cfg.tile){ctx.fillStyle='#17362d';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4b8c62';ctx.beginPath();ctx.arc(x-2,y-3,8,0,Math.PI*2);ctx.fill()}
- for(const c of traffic)drawCar(c);
- for(const p of patrols){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle='#e8ecec';roundRect(-20,-11,40,22,5);ctx.fillStyle='#e85c69';ctx.fillRect(-3,-10,7,5);ctx.fillStyle='#4c9be6';ctx.fillRect(5,-10,7,5);ctx.restore()}
- if(mission.x>0){const pulse=23+Math.sin(elapsed*4)*5;ctx.strokeStyle='#ffd36e';ctx.lineWidth=4;ctx.beginPath();ctx.arc(mission.x,mission.y,pulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffd36e';ctx.beginPath();ctx.arc(mission.x,mission.y,6,0,Math.PI*2);ctx.fill()}
- if(!player.car){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);ctx.fillStyle='#f6d36d';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#25333a';ctx.fillRect(5,-4,12,8);ctx.restore()}
- ctx.restore();
+function palm(x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#594634';g.beginPath();g.ellipse(0,0,5,12,0,0,7);g.fill();g.strokeStyle='#276c4c';g.lineWidth=5;for(let i=0;i<7;i++){let a=i*Math.PI*2/7-.5;g.beginPath();g.moveTo(0,-8);g.quadraticCurveTo(Math.cos(a)*20,Math.sin(a)*16-20,Math.cos(a)*34,Math.sin(a)*28-22);g.stroke()}g.fillStyle='#e7b45b';g.beginPath();g.arc(0,-8,5,0,7);g.fill();g.restore()}
+function carDraw(c){g.save();g.translate(c.x,c.y);g.rotate(c.a);g.fillStyle='#111a20';g.beginPath();g.roundRect(-24,-14,48,28,7);g.fill();g.fillStyle=c.color;g.beginPath();g.roundRect(-21,-12,42,24,6);g.fill();g.fillStyle='#243b48';g.beginPath();g.roundRect(-8,-10,19,20,4);g.fill();g.fillStyle='#d9eff0';g.fillRect(15,-9,4,6);g.fillRect(15,3,4,6);g.fillStyle='#10171c';g.fillRect(-15,-15,9,4);g.fillRect(8,-15,9,4);g.fillRect(-15,11,9,4);g.fillRect(8,11,9,4);if(c.police){g.fillStyle='#ed5862';g.fillRect(-5,-14,6,4);g.fillStyle='#53a9ef';g.fillRect(2,-14,6,4)}g.restore()}
+function draw(){
+ const cx=cam.x-W/2,cy=cam.y-H/2;
+ let day=Math.max(0,Math.sin((clock-6)/12*Math.PI));g.fillStyle='#87b8bd';g.fillRect(0,0,W,H);
+ g.save();g.translate(-cx,-cy);
+ // land and ocean
+ g.fillStyle='#d7bd91';g.fillRect(0,0,C.w,C.h);g.fillStyle='#1c8291';g.fillRect(0,C.h-410,C.w,410);
+ // subtle ocean wave bands
+ for(let i=0;i<25;i++){let y=C.h-390+i*15;g.strokeStyle='rgba(220,247,237,.17)';g.lineWidth=2;g.beginPath();for(let x=0;x<C.w;x+=35){g.moveTo(x,y+Math.sin(x*.012+i)*4);g.lineTo(x+20,y+Math.sin((x+20)*.012+i)*4)}g.stroke()}
+ g.fillStyle='#e8d2a7';g.fillRect(0,C.h-490,C.w,95);
+ // road grid
+ for(let x=0;x<=C.cols;x++){let p=x*C.tile;g.fillStyle='#4b5053';g.fillRect(p-C.road/2,0,C.road,C.h-480);g.fillStyle='#d9c79a';g.fillRect(p-C.road/2-5,0,5,C.h-480);g.fillRect(p+C.road/2,0,5,C.h-480);g.strokeStyle='#d7c78c';g.lineWidth=2;g.setLineDash([22,22]);g.beginPath();g.moveTo(p,0);g.lineTo(p,C.h-480);g.stroke();g.setLineDash([])}
+ for(let y=0;y<=7;y++){let p=y*C.tile;g.fillStyle='#4b5053';g.fillRect(0,p-C.road/2,C.w,C.road);g.strokeStyle='#d7c78c';g.lineWidth=2;g.setLineDash([22,22]);g.beginPath();g.moveTo(0,p);g.lineTo(C.w,p);g.stroke();g.setLineDash([])}
+ // promenade and beach details
+ g.fillStyle='#b9a17c';g.fillRect(0,C.h-495,C.w,12);g.fillStyle='#eee0bf';g.fillRect(0,C.h-515,C.w,9);
+ for(const u of umbrellas){g.fillStyle=u.c;g.beginPath();g.arc(u.x,u.y,12,0,Math.PI*2);g.fill();g.fillStyle='#7d6044';g.fillRect(u.x-1,u.y,2,14)}
+ for(const p of parks){g.fillStyle='#7eaa76';g.fillRect(p.x,p.y,p.w,p.h);g.fillStyle='rgba(245,231,191,.45)';g.fillRect(p.x+12,p.y+p.h*.48,p.w-24,8)}
+ // building shadows and architecture
+ for(const b of buildings){g.fillStyle='rgba(18,34,38,.27)';g.fillRect(b.x+12,b.y+18,b.w,b.h);g.fillStyle='#e0d4bd';g.fillRect(b.x-5,b.y-5,b.w+10,b.h+10);g.fillStyle=b.color;g.fillRect(b.x,b.y-b.height*.13,b.w,b.h);g.fillStyle='rgba(255,255,255,.32)';g.fillRect(b.x+4,b.y-b.height*.13+4,b.w-8,5);g.fillStyle='#748b8b';for(let xx=b.x+12;xx<b.x+b.w-8;xx+=25)for(let yy=b.y+12;yy<b.y+b.h-8;yy+=24){g.fillStyle='rgba(67,117,127,.65)';g.fillRect(xx,yy,12,8);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(xx,yy,12,2)}g.fillStyle='#8c9791';g.fillRect(b.x+b.w*.18,b.y+b.h*.18,20,15);g.fillRect(b.x+b.w*.68,b.y+b.h*.7,24,16)}
+ for(const p of palms)palm(p.x,p.y,p.scale);
+ for(const c of cars)carDraw(c);
+ for(const p of patrols){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle='#f1f0e9';g.fillRect(-22,-12,44,24);g.fillStyle='#e95c67';g.fillRect(-4,-13,7,5);g.fillStyle='#54a9eb';g.fillRect(4,-13,7,5);g.restore()}
+ if(missionStage===0||missionStage===1){const m=missionStage===0?mission:target;g.strokeStyle=missionStage===0?'#ffd36e':'#64e5f4';g.lineWidth=5;g.beginPath();g.arc(m.x,m.y,26+Math.sin(now*4)*5,0,Math.PI*2);g.stroke();g.fillStyle=missionStage===0?'#ffd36e':'#64e5f4';g.beginPath();g.arc(m.x,m.y,7,0,7);g.fill()}
+ if(!player.car){g.save();g.translate(player.x,player.y);g.rotate(player.angle);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,7,13,8,0,0,7);g.fill();g.fillStyle='#f5c96b';g.beginPath();g.arc(0,0,10,0,7);g.fill();g.fillStyle='#24333a';g.fillRect(3,-4,12,8);g.restore()}
+ g.restore();
+ // warm cinematic grade, evening tint
+ const night=1-day;g.fillStyle='rgba(15,27,48,'+(night*.27)+')';g.fillRect(0,0,W,H);const glow=g.createRadialGradient(W*.5,H*.32,20,W*.5,H*.32,Math.max(W,H)*.8);glow.addColorStop(0,'rgba(255,196,125,.09)');glow.addColorStop(1,'rgba(8,18,35,.18)');g.fillStyle=glow;g.fillRect(0,0,W,H);
+ drawMap();
 }
-function drawCar(c){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);ctx.fillStyle='#101b20';roundRect(-21,-13,42,26,6);ctx.fillStyle=c.color;roundRect(-19,-11,38,22,5);ctx.fillStyle='#1b333b';roundRect(-7,-9,16,18,3);ctx.fillStyle='#f3e7c0';ctx.fillRect(15,-8,3,5);ctx.fillRect(15,3,3,5);ctx.fillStyle='#141b20';ctx.fillRect(-13,-14,8,4);ctx.fillRect(7,-14,8,4);ctx.fillRect(-13,10,8,4);ctx.fillRect(7,10,8,4);ctx.restore()}
-function drawMini(){const w=mini.width,h=mini.height;mctx.fillStyle='#13242a';mctx.fillRect(0,0,w,h);mctx.fillStyle='#3c484b';for(let i=0;i<=12;i++){const p=i/12*w;mctx.fillRect(p-2,0,4,h);mctx.fillRect(0,p-2,w,4)}mctx.fillStyle='#ffd36e';if(mission.x>0){mctx.beginPath();mctx.arc(mission.x/cfg.world*w,mission.y/cfg.world*h,4,0,7);mctx.fill()}mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(player.x/cfg.world*w,player.y/cfg.world*h,4,0,7);mctx.fill();mctx.strokeStyle='#62eee1';mctx.strokeRect(.5,.5,w-1,h-1)}
-function frame(t){const dt=Math.min(.04,(t-lastTime)/1000||0);lastTime=t;update(dt);drawWorld();drawMini();requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-setInterval(save,12000);
-addEventListener('beforeunload',save);
-toast('Добро пожаловать в Sun Coast. Найди золотой маркер!');
+function drawMap(){let w=map.width,h=map.height;mg.fillStyle='#143e46';mg.fillRect(0,0,w,h);mg.fillStyle='#d6c49c';mg.fillRect(0,0,w,h*0.84);mg.fillStyle='#1c8291';mg.fillRect(0,h*.84,w,h*.16);mg.fillStyle='#465257';for(let x=0;x<=C.cols;x++){let p=x/C.cols*w;mg.fillRect(p-1,0,3,h*.84)}for(let y=0;y<8;y++){let p=y/9*h;mg.fillRect(0,p-1,w,3)}mg.fillStyle='#ffd36e';let m=missionStage===0?mission:target;if(missionStage<2){mg.beginPath();mg.arc(m.x/C.w*w,m.y/C.h*h,4,0,7);mg.fill()}mg.fillStyle='#fff';mg.beginPath();mg.arc(player.x/C.w*w,player.y/C.h*h,4,0,7);mg.fill();mg.strokeStyle='#62eee1';mg.strokeRect(.5,.5,w-1,h-1)}
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+setInterval(save,10000);addEventListener('beforeunload',save);
+toast('Добро пожаловать в Sun Coast — город у океана.');
 })();
