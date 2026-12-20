@@ -1,24 +1,28 @@
-# NEON VICE — Sun Coast
+# NEON VICE — Sun Coast 3D
 
-An original, self-contained browser open-city driving game prototype.
+Оригинальный браузерный 3D-прототип в жанре open-world action-adventure. Город и игровые объекты создаются процедурно из геометрии Three.js; это не копия GTA 6 и не использует её ассеты.
 
-## Play
-Open **index.html** in a modern browser. No build step, external libraries, or server required.
+## Запуск
+1. Скачай репозиторий кнопкой **Code → Download ZIP**.
+2. Распакуй архив.
+3. Открой папку через локальный веб-сервер (например, Live Server в VS Code) или размести на статическом хостинге.
+4. Открой страницу в современном браузере с поддержкой WebGL и доступом к CDN Three.js.
 
-## Controls
-- WASD / arrow keys: walk or steer
-- E: enter / exit a nearby vehicle
-- Shift: boost
-- Space: brake
-- Mobile: on-screen touch controls
+> Так как используется ES-модуль Three.js с CDN, запуск через прямой `file://` может быть заблокирован браузером. Нужен локальный HTTP-сервер или хостинг.
 
-## Features
-- Large coastal city, beach, oceanfront promenade, parks and palm trees
-- Procedurally arranged buildings and moving traffic
-- Walkable character and enterable cars
-- Two-stage courier missions with cash and reputation rewards
-- Day/night tint, speedometer, in-game clock and minimap
-- Non-combat patrol pursuit that can be escaped
-- Local browser save
+## Управление
+- WASD / стрелки — движение и управление автомобилем.
+- Мышь — осмотреться.
+- E — сесть в ближайшую машину / выйти.
+- Shift — ускорение.
+- Space — тормоз.
+- На телефоне доступны экранные кнопки.
 
-NEON VICE is an original game prototype inspired by open-world city games. It is not GTA VI and is not affiliated with Rockstar Games.
+## Текущая сборка
+- Процедурный 3D-город с дорогами, пляжем, водой, зданиями, окнами и пальмами.
+- Камера от третьего лица, персонаж и автомобили.
+- Движущийся городской трафик.
+- Маркер и цепочка курьерских заданий с наградой.
+- Мини-карта и HUD.
+
+Это ранний игровой прототип: полноценный сюжет, сложный AI жителей, полноценная физика транспорта, интерьерные пространства, сохранения и оптимизация больших миров ещё предстоит развивать.
