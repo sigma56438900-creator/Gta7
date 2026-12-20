@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<game title="NEON VICE" subtitle="SUN COAST 3D" version="0.3.0">
+<game title="NEON VICE" subtitle="SUN COAST 3D" version="0.4.0">
   <engine name="Three.js" renderer="WebGL" view="third-person"/>
-  <world type="procedural-3d-city" waterfront="true" buildings="true" roads="true" beach="true" palms="true"/>
-  <player camera="third-person" movement="true" vehicleEnterExit="true"/>
+  <world type="procedural-3d-open-world" districts="downtown,beach,port,wetlands" landmarks="pier,ferris-wheel,marina"/>
+  <player camera="third-person" movement="true" pedestrians="true" vehicleEnterExit="true"/>
   <vehicles traffic="true" driving="true" boost="true"/>
-  <missions type="delivery" reward="500" progression="true"/>
-  <environment shadows="true" fog="true" sky="true" minimap="true"/>
+  <missions type="delivery" destinations="multiple" reward="500" progression="true"/>
+  <environment shadows="true" fog="true" sky="true" water="true" palmTrees="true" minimap="true"/>
   <controls keyboard="WASD,ArrowKeys" interact="E" boost="Shift" brake="Space" mouseLook="true"/>
 </game>
