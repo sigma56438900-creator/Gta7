@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<game title="NEON VICE" subtitle="SUN COAST" version="0.2.0">
-  <world columns="12" rows="9" tileSize="260" roadWidth="82" waterfront="true"/>
-  <player startingCash="250" saveKey="neon-vice-v2"/>
-  <vehicles traffic="65" enterExit="true" boost="true"/>
-  <missions type="delivery" pickupReward="750" reputationPerMission="1"/>
-  <environment dayNightCycle="true" beach="true" palmTrees="true" minimap="true"/>
-  <controls keyboard="WASD,ArrowKeys" interact="E" boost="Shift" brake="Space"/>
-  <features city="true" traffic="true" vehicles="true" missions="true" patrolPursuit="true" localSave="true"/>
+<game title="NEON VICE" subtitle="SUN COAST 3D" version="0.3.0">
+  <engine name="Three.js" renderer="WebGL" view="third-person"/>
+  <world type="procedural-3d-city" waterfront="true" buildings="true" roads="true" beach="true" palms="true"/>
+  <player camera="third-person" movement="true" vehicleEnterExit="true"/>
+  <vehicles traffic="true" driving="true" boost="true"/>
+  <missions type="delivery" reward="500" progression="true"/>
+  <environment shadows="true" fog="true" sky="true" minimap="true"/>
+  <controls keyboard="WASD,ArrowKeys" interact="E" boost="Shift" brake="Space" mouseLook="true"/>
 </game>
